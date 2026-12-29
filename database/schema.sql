@@ -1,0 +1,41 @@
+CREATE DATABASE IF NOT EXISTS smart_vehicle_rental;
+USE smart_vehicle_rental;
+
+CREATE TABLE IF NOT EXISTS customers (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT,
+ full_name VARCHAR(120) NOT NULL,
+ email VARCHAR(180) NOT NULL UNIQUE,
+ password VARCHAR(255) NOT NULL,
+ phone VARCHAR(20),
+ role VARCHAR(20) NOT NULL DEFAULT 'CUSTOMER',
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS vehicles (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT,
+ brand VARCHAR(80) NOT NULL,
+ model VARCHAR(80) NOT NULL,
+ category VARCHAR(40) NOT NULL,
+ fuel_type VARCHAR(30) NOT NULL,
+ transmission VARCHAR(30) NOT NULL,
+ seats INT NOT NULL,
+ price_per_day DECIMAL(10,2) NOT NULL,
+ image_url VARCHAR(500),
+ location VARCHAR(120),
+ available BOOLEAN NOT NULL DEFAULT TRUE,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS bookings (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT,
+ customer_id BIGINT NOT NULL,
+ vehicle_id BIGINT NOT NULL,
+ pickup_date DATE NOT NULL,
+ return_date DATE NOT NULL,
+ pickup_location VARCHAR(180),
+ total_amount DECIMAL(10,2) NOT NULL,
+ status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_booking_customer FOREIGN KEY(customer_id) REFERENCES customers(id),
+ CONSTRAINT fk_booking_vehicle FOREIGN KEY(vehicle_id) REFERENCES vehicles(id)
+);

@@ -1,0 +1,26 @@
+{
+  "name": "velora",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "react-router-dom": "^7",
+    "axios": "^1",
+    "lucide-react": "^0.540.0",
+    "@fontsource-variable/manrope": "^5"
+  },
+  "devDependencies": {
+    "vite": "^7",
+    "tailwindcss": "^4",
+    "@tailwindcss/vite": "^4",
+    "vitest": "^3",
+    "jsdom": "^26",
+    "@testing-library/react": "^16"
+  }
+}

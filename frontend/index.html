@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VeloRent | Smart Vehicle Rental Portal</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23a78bfa'/%3E%3Cstop offset='100%25' stop-color='%236d28d9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M16 7l7 9-7 9-7-9z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css?v=2">
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="ambient-orb orb-1"></span>
+    <span class="ambient-orb orb-2"></span>
+    <span class="ambient-orb orb-3"></span>
+  </div>
+
+  <header class="nav" id="topNav">
+    <a class="brand" href="#">
+      <span class="brand-mark" aria-hidden="true">◆</span>
+      VELO<span>RENT</span>
+    </a>
+
+    <nav class="nav-links" aria-label="Primary navigation">
+      <a href="#fleet">Explore</a>
+      <a href="#how">How it works</a>
+      <a href="#account">Account</a>
+      <a href="#myBookings">My bookings</a>
+    </nav>
+
+    <div class="nav-actions">
+      <span id="navUserBadge" class="user-pill hidden"></span>
+      <button id="themeBtn" class="icon-btn" type="button" aria-label="Toggle color theme" title="Switch theme">
+        <span class="theme-icon">☾</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow-pill">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span class="eyebrow">MOVE YOUR WAY · CURATED FLEET</span>
+        </div>
+        <h1>Your next journey<br><em>starts here.</em></h1>
+        <p class="hero-lead">
+          Find the right ride for every road. Instant reservation, transparent daily pricing, and effortless luxury mobility across the city.
+        </p>
+
+        <div class="hero-cta">
+          <a class="primary" href="#fleet">
+            <span>Explore vehicles</span>
+            <span class="arrow" aria-hidden="true">↗</span>
+          </a>
+          <a class="ghost-btn" href="#how">How it works</a>
+        </div>
+
+        <div class="hero-stats">
+          <div class="stat-pill">
+            <strong>01 / 03</strong>
+            <span>Drive beyond ordinary</span>
+          </div>
+          <div class="stat-pill">
+            <strong>₹1,100+</strong>
+            <span>Transparent daily rates</span>
+          </div>
+          <div class="stat-pill">
+            <strong>Instant</strong>
+            <span>Digital booking request</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-art">
+        <div class="orb" aria-hidden="true"></div>
+        <div class="hero-frame glass-surface">
+          <img
+            src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1200&q=85"
+            alt="Luxury dark sports sedan parked in dramatic lighting"
+          >
+          <div class="hero-float-card">
+            <span class="eyebrow">FEATURED CLASS</span>
+            <div class="float-row">
+              <strong>Executive &amp; SUV Fleet</strong>
+              <span class="badge-live">Ready today</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="search-wrap" aria-label="Vehicle search">
+      <div class="search-panel glass-surface">
+        <div class="field-group">
+          <label for="category">VEHICLE TYPE</label>
+          <select id="category">
+            <option value="">All vehicles</option>
+            <option value="SUV">SUV</option>
+            <option value="Sedan">Sedan</option>
+            <option value="Hatchback">Hatchback</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="location">PICK-UP LOCATION</label>
+          <input id="location" value="Chennai" placeholder="City or location">
+        </div>
+
+        <div class="field-group">
+          <label for="pickup">PICK-UP DATE</label>
+          <input id="pickup" type="date">
+        </div>
+
+        <div class="field-group">
+          <label for="return">RETURN DATE</label>
+          <input id="return" type="date">
+        </div>
+
+        <button class="primary search-submit" id="searchBtn" type="button">
+          <span>Find a ride</span>
+          <span class="arrow" aria-hidden="true">↗</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="fleet section" id="fleet">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">THE COLLECTION</span>
+          <h2>Find your perfect <em>drive.</em></h2>
+        </div>
+        <div class="fleet-meta-bar">
+          <span id="vehicleCount" class="count-chip">Loading vehicles...</span>
+        </div>
+      </div>
+      <div id="vehicles" class="vehicle-grid"></div>
+    </section>
+
+    <section class="how section" id="how">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">MADE FOR THE ROAD</span>
+          <h2>Three steps. <em>Zero stress.</em></h2>
+        </div>
+        <p class="muted section-sub">Reserve your vehicle in under two minutes with upfront daily totals.</p>
+      </div>
+
+      <div class="steps">
+        <article class="glass-card step-card">
+          <div class="step-top">
+            <span class="step-num">01</span>
+            <span class="step-icon" aria-hidden="true">◈</span>
+          </div>
+          <h3>Choose your ride</h3>
+          <p>Browse our curated SUV, Sedan, and Hatchback collection and compare seating, transmission, and fuel options.</p>
+        </article>
+
+        <article class="glass-card step-card">
+          <div class="step-top">
+            <span class="step-num">02</span>
+            <span class="step-icon" aria-hidden="true">◷</span>
+          </div>
+          <h3>Book your dates</h3>
+          <p>Select your pickup and return dates with clear daily pricing and zero hidden charges.</p>
+        </article>
+
+        <article class="glass-card step-card">
+          <div class="step-top">
+            <span class="step-num">03</span>
+            <span class="step-icon" aria-hidden="true">↗</span>
+          </div>
+          <h3>Hit the road</h3>
+          <p>Confirm your booking request instantly and track your trip status anytime under My bookings.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="account section" id="account">
+      <div class="account-copy">
+        <span class="eyebrow">YOUR VELORENT</span>
+        <h2>Ready to make it <em>yours?</em></h2>
+        <p class="muted account-lead">
+          Sign in or create an account to reserve vehicles, view calculated trip totals, and track booking status in real time.
+        </p>
+
+        <div class="account-perks">
+          <div class="perk-item glass-card">
+            <span class="perk-dot" aria-hidden="true">✓</span>
+            <span>One-click date prefill from search to checkout</span>
+          </div>
+          <div class="perk-item glass-card">
+            <span class="perk-dot" aria-hidden="true">✓</span>
+            <span>Live booking history &amp; transparent ₹ total calculation</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-card glass-surface">
+        <div class="tabs" role="tablist" aria-label="Account mode">
+          <button class="active" data-tab="login" type="button" role="tab" aria-selected="true">Sign in</button>
+          <button data-tab="register" type="button" role="tab" aria-selected="false">Create account</button>
+        </div>
+
+        <form id="authForm">
+          <div class="register-only hidden">
+            <label for="name">FULL NAME</label>
+            <input id="name" placeholder="Alex Morgan" autocomplete="name">
+          </div>
+          <div class="register-only hidden">
+            <label for="phone">PHONE NUMBER</label>
+            <input id="phone" placeholder="+91 98765 43210" autocomplete="tel">
+          </div>
+          <div>
+            <label for="email">EMAIL ADDRESS</label>
+            <input id="email" type="email" placeholder="you@example.com" required autocomplete="email">
+          </div>
+          <div>
+            <label for="password">PASSWORD</label>
+            <input id="password" type="password" placeholder="Enter your password" required autocomplete="current-password">
+          </div>
+
+          <button class="primary full" type="submit" id="authSubmit">Sign in →</button>
+
+          <div class="auth-footer">
+            <p id="authMessage" class="status-note" role="status"></p>
+            <button id="logoutBtn" class="ghost-btn small hidden" type="button">Sign out</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="section bookings" id="myBookings">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">YOUR JOURNEYS</span>
+          <h2>My <em>bookings</em></h2>
+        </div>
+        <button id="refreshBookingsBtn" class="ghost-btn small hidden" type="button">Refresh ↻</button>
+      </div>
+      <div id="bookingFeedback" class="status-banner hidden" role="status"></div>
+      <div id="bookingList" class="booking-list glass-card empty-state">Sign in to view your bookings.</div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-brand">
+      <a class="brand" href="#">
+        <span class="brand-mark" aria-hidden="true">◆</span>
+        VELO<span>RENT</span>
+      </a>
+      <p class="muted">Smart Vehicle Rental Portal · Drive more. Worry less.</p>
+    </div>
+    <div class="footer-links">
+      <a href="#fleet">Fleet</a>
+      <a href="#how">How it works</a>
+      <a href="#account">Account</a>
+      <a href="#myBookings">My bookings</a>
+    </div>
+    <p class="muted">© 2026 VeloRent</p>
+  </footer>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card glass-surface">
+      <button class="close" id="closeModal" type="button" aria-label="Close booking dialog">×</button>
+      <span class="eyebrow">RESERVE YOUR RIDE</span>
+      <h2 id="modalTitle">Book vehicle</h2>
+      <p id="modalSubtitle" class="muted modal-sub"></p>
+
+      <form id="bookingForm">
+        <input id="bookVehicleId" type="hidden">
+
+        <label for="bookPickup">PICK-UP DATE</label>
+        <input id="bookPickup" type="date" required>
+
+        <label for="bookReturn">RETURN DATE</label>
+        <input id="bookReturn" type="date" required>
+
+        <label for="bookLocation">PICK-UP LOCATION</label>
+        <input id="bookLocation" value="Chennai" required>
+
+        <div id="farePreview" class="fare-preview hidden">
+          <span>Estimated total</span>
+          <strong id="farePreviewAmount">₹0</strong>
+        </div>
+
+        <button class="primary full" type="submit">Confirm booking →</button>
+        <p id="bookingMessage" class="status-note" role="status"></p>
+      </form>
+    </div>
+  </div>
+
+  <script src="./app.js?v=2"></script>
+</body>
+</html>
