@@ -1,14 +1,15 @@
 const API =
   window.location.port === '8081' || (window.location.protocol.startsWith('http') && window.location.port === '')
     ? '/api'
-    : 'http://localhost:8081/api';
+    : `http://${window.location.hostname || '127.0.0.1'}:8081/api`;
 
 const FALLBACK_CAR = 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=900';
 
 let currentUser = null;
-let activeTab = 'login';
 let selectedVehicle = null;
 let vehicles = [];
+let activeVehicleType = '';
+let activeShopId = null;
 
 const $ = (id) => document.getElementById(id);
 
@@ -22,6 +23,7 @@ function escapeHtml(value) {
 }
 
 function setStatusNote(el, message, tone = '') {
+  if (!el) return;
   el.textContent = message;
   el.classList.remove('is-error', 'is-success');
   if (tone) el.classList.add(tone);
@@ -34,16 +36,17 @@ $('return').min = dateToday;
 $('bookPickup').min = dateToday;
 $('bookReturn').min = dateToday;
 
-// Theme toggle with persistence
+// Theme toggle (<avt-doctordoom>: OFF = Light Mode, ON = Dark Mode) with persistence
 function applyTheme(isLight) {
   document.body.classList.toggle('light', isLight);
-  const icon = $('themeBtn').querySelector('.theme-icon');
-  if (icon) {
-    icon.textContent = isLight ? '☀' : '☾';
-  } else {
-    $('themeBtn').textContent = isLight ? '☀' : '☾';
+  const toggle = $('themeToggle');
+  if (toggle) {
+    toggle.checked = !isLight;
   }
-  $('themeBtn').setAttribute('aria-pressed', String(isLight));
+  const dock = $('mainDock');
+  if (dock) {
+    dock.setAttribute('theme', isLight ? 'light' : 'dark');
+  }
   try {
     localStorage.setItem('svrpTheme', isLight ? 'light' : 'dark');
   } catch (e) {}
@@ -55,32 +58,130 @@ try {
   applyTheme(false);
 }
 
-$('themeBtn').onclick = () => applyTheme(!document.body.classList.contains('light'));
+const themeToggle = $('themeToggle');
+if (themeToggle) {
+  themeToggle.addEventListener('change', (e) => {
+    const isDark = Boolean(e.detail?.checked ?? themeToggle.checked);
+    applyTheme(!isDark);
+  });
+}
 
 function updateUserUI() {
+  const roleLink = $('navRoleLink');
+  const partnerLink = $('navPartnerLink');
   if (currentUser) {
     $('navUserBadge').textContent = currentUser.name;
     $('navUserBadge').classList.remove('hidden');
-    $('logoutBtn').classList.remove('hidden');
+    if ($('navLoginLink')) $('navLoginLink').classList.add('hidden');
+    if ($('navLogoutBtn')) $('navLogoutBtn').classList.remove('hidden');
+    if (roleLink) {
+      if (currentUser.role === 'ADMIN') {
+        roleLink.href = './admin.html';
+        roleLink.textContent = 'Admin Panel';
+        roleLink.classList.remove('hidden');
+        if (partnerLink) partnerLink.classList.add('hidden');
+      } else if (currentUser.role === 'SHOP_OWNER') {
+        roleLink.href = './owner.html';
+        roleLink.textContent = 'Shop Panel';
+        roleLink.classList.remove('hidden');
+        if (partnerLink) partnerLink.classList.add('hidden');
+      } else {
+        roleLink.classList.add('hidden');
+        if (partnerLink) partnerLink.classList.remove('hidden');
+      }
+    }
     $('refreshBookingsBtn').classList.remove('hidden');
   } else {
     $('navUserBadge').textContent = '';
     $('navUserBadge').classList.add('hidden');
-    $('logoutBtn').classList.add('hidden');
+    if ($('navLoginLink')) $('navLoginLink').classList.remove('hidden');
+    if ($('navLogoutBtn')) $('navLogoutBtn').classList.add('hidden');
+    if (roleLink) roleLink.classList.add('hidden');
+    if (partnerLink) partnerLink.classList.remove('hidden');
     $('refreshBookingsBtn').classList.add('hidden');
+    $('bookingList').className = 'booking-list glass-card empty-state';
+    $('bookingList').innerHTML = 'Please <a href="./login.html">sign in</a> to view your bookings.';
   }
+}
+
+async function handleLogout() {
+  await fetch(API + '/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+  currentUser = null;
+  try {
+    sessionStorage.removeItem('svrpUser');
+    localStorage.removeItem('svrpUser');
+  } catch (e) {}
+  $('bookingFeedback').classList.add('hidden');
+  updateUserUI();
+}
+
+if ($('navLogoutBtn')) $('navLogoutBtn').onclick = handleLogout;
+if ($('mobileLogoutBtn')) $('mobileLogoutBtn').onclick = handleLogout;
+
+// Floating Dot Matrix Dock navigation & scroll sync
+const mainDock = $('mainDock');
+if (mainDock) {
+  mainDock.addEventListener('dock-select', (e) => {
+    const id = e.detail?.id;
+    if (id === 'home') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (id === 'vehicles') {
+      document.querySelector('#fleet')?.scrollIntoView({ behavior: 'smooth' });
+    } else if (id === 'search') {
+      document.querySelector('#search')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => $('category')?.focus({ preventScroll: true }), 420);
+    } else if (id === 'bookings') {
+      document.querySelector('#myBookings')?.scrollIntoView({ behavior: 'smooth' });
+    } else if (id === 'profile') {
+      if (currentUser) {
+        document.querySelector('#myBookings')?.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        window.location.href = './login.html';
+      }
+    }
+  });
+
+  // Sync active dock tab on scroll
+  let scrollSpyLocked = false;
+  mainDock.addEventListener('dock-select', () => {
+    scrollSpyLocked = true;
+    setTimeout(() => { scrollSpyLocked = false; }, 650);
+  });
+
+  const sections = [
+    { id: 'home', el: document.querySelector('.hero') },
+    { id: 'search', el: document.querySelector('#search') },
+    { id: 'vehicles', el: document.querySelector('#fleet') },
+    { id: 'bookings', el: document.querySelector('#myBookings') },
+  ].filter((s) => s.el);
+
+  const onScrollSpy = () => {
+    if (scrollSpyLocked) return;
+    const probe = window.scrollY + window.innerHeight * 0.32;
+    let activeId = 'home';
+    for (const s of sections) {
+      if (s.el.offsetTop <= probe) activeId = s.id;
+    }
+    if (mainDock.active !== activeId) {
+      mainDock.active = activeId;
+    }
+  };
+  window.addEventListener('scroll', onScrollSpy, { passive: true });
 }
 
 async function loadVehicles() {
   const cat = $('category').value;
-  const loc = $('location').value.trim().toLowerCase();
+  const q = $('location').value.trim();
+  const params = new URLSearchParams();
+  if (cat) params.set('category', cat);
+  if (activeVehicleType) params.set('vehicleType', activeVehicleType);
+  if (q) params.set('q', q);
+  if (activeShopId) params.set('shopId', String(activeShopId));
+  const qs = params.toString();
   try {
-    const r = await fetch(API + '/vehicles' + (cat ? '?category=' + encodeURIComponent(cat) : ''));
+    const r = await fetch(API + '/vehicles' + (qs ? '?' + qs : ''));
     if (!r.ok) throw new Error('Unable to load vehicles');
-    const fetched = await r.json();
-    vehicles = loc
-      ? fetched.filter((v) => !v.location || v.location.toLowerCase().includes(loc))
-      : fetched;
+    vehicles = await r.json();
     renderVehicles();
   } catch (e) {
     $('vehicleCount').textContent = 'Unavailable';
@@ -88,6 +189,46 @@ async function loadVehicles() {
       '<p class="muted">Could not connect to the server. Start the backend and refresh.</p>';
   }
 }
+
+async function loadShops() {
+  const container = $('shopsList');
+  if (!container) return;
+  try {
+    const r = await fetch(API + '/shops');
+    if (!r.ok) return;
+    const shops = await r.json();
+    container.innerHTML = shops.length
+      ? shops.map((s) => `
+        <article class="shop-card glass-card">
+          <div class="shop-card-top">
+            <span class="type-chip">VERIFIED SHOP</span>
+            <span class="muted">${Number(s.vehicleCount || 0)} vehicles</span>
+          </div>
+          <h3>${escapeHtml(s.name)}</h3>
+          <p class="muted">${escapeHtml(s.city)}${s.address ? ' · ' + escapeHtml(s.address) : ''}</p>
+          <p class="shop-desc">${escapeHtml(s.description || 'Trusted local rental partner.')}</p>
+          <button class="ghost-btn small" type="button" onclick="filterByShop(${Number(s.id)})">View fleet ↗</button>
+        </article>`).join('')
+      : '<p class="muted">No approved rental shops listed yet.</p>';
+  } catch (e) {
+    container.innerHTML = '<p class="muted">Unable to load rental shops.</p>';
+  }
+}
+
+window.filterByShop = (shopId) => {
+  activeShopId = shopId;
+  loadVehicles();
+  document.querySelector('#fleet')?.scrollIntoView({ behavior: 'smooth' });
+};
+
+document.querySelectorAll('[data-vtype]').forEach((btn) => {
+  btn.onclick = () => {
+    activeVehicleType = btn.dataset.vtype || '';
+    activeShopId = null;
+    document.querySelectorAll('[data-vtype]').forEach((b) => b.classList.toggle('active', b === btn));
+    loadVehicles();
+  };
+});
 
 function renderVehicles() {
   $('vehicleCount').textContent = `${vehicles.length} vehicle${vehicles.length === 1 ? '' : 's'} available`;
@@ -105,7 +246,7 @@ function renderVehicles() {
           <span class="vehicle-tag">${escapeHtml(v.category)} · ${escapeHtml(v.location || 'Available')}</span>
         </div>
         <div class="vehicle-info">
-          <span class="eyebrow">${escapeHtml(v.brand)}</span>
+          <span class="eyebrow">${escapeHtml(v.vehicleType || 'CAR')} · ${escapeHtml(v.brand)}</span>
           <h3>${escapeHtml(v.brand)} ${escapeHtml(v.model)}</h3>
           <div class="vehicle-meta">
             <span class="meta-chip">♙ ${Number(v.seats)} seats</span>
@@ -131,116 +272,89 @@ $('location').addEventListener('keydown', (e) => {
   }
 });
 
-// Auth tabs & form
-document.querySelectorAll('[data-tab]').forEach((b) => {
-  b.onclick = () => setTab(b.dataset.tab);
-});
+// Booking modal & server-calculated live price breakdown
+const money = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function setTab(tab) {
-  activeTab = tab;
-  document.querySelectorAll('[data-tab]').forEach((b) => {
-    const isActive = b.dataset.tab === tab;
-    b.classList.toggle('active', isActive);
-    b.setAttribute('aria-selected', String(isActive));
-  });
-  document.querySelectorAll('.register-only').forEach((x) => {
-    x.classList.toggle('hidden', tab !== 'register');
-  });
-  $('name').required = tab === 'register';
-  $('authSubmit').textContent = tab === 'login' ? 'Sign in →' : 'Create account →';
-  setStatusNote($('authMessage'), '');
-}
-
-$('authForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const payload = {
-    email: $('email').value.trim(),
-    password: $('password').value
-  };
-  if (activeTab === 'register') {
-    payload.fullName = $('name').value.trim();
-    payload.phone = $('phone').value.trim();
-  }
-  try {
-    const r = await fetch(API + '/auth/' + (activeTab === 'login' ? 'login' : 'register'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    const data = await r.json();
-    if (!r.ok) throw Error(data.message || 'Request failed');
-
-    if (activeTab === 'register') {
-      setTab('login');
-      setStatusNote($('authMessage'), 'Account created. Please sign in.', 'is-success');
-      return;
-    }
-
-    currentUser = data;
-    sessionStorage.setItem('svrpUser', JSON.stringify(data));
-    updateUserUI();
-    setStatusNote($('authMessage'), 'Welcome, ' + data.name + '!', 'is-success');
-    loadBookings();
-  } catch (err) {
-    setStatusNote($('authMessage'), err.message, 'is-error');
-  }
-};
-
-$('logoutBtn').onclick = () => {
-  currentUser = null;
-  try {
-    sessionStorage.removeItem('svrpUser');
-  } catch (e) {}
-  updateUserUI();
-  setStatusNote($('authMessage'), 'Signed out.');
-  $('bookingFeedback').classList.add('hidden');
-  $('bookingList').className = 'booking-list glass-card empty-state';
-  $('bookingList').textContent = 'Sign in to view your bookings.';
-};
-
-// Booking modal & fare preview
-function updateFarePreview() {
+async function updateFarePreview() {
   if (!selectedVehicle) return;
   const start = $('bookPickup').value;
   const end = $('bookReturn').value;
-  if (!start || !end) {
+  if (!start || !end || end <= start) {
     $('farePreview').classList.add('hidden');
     return;
   }
-  const diffMs = new Date(end) - new Date(start);
-  const days = Math.round(diffMs / 86400000);
-  if (days <= 0) {
+  try {
+    const r = await fetch(API + '/bookings/quote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vehicleId: selectedVehicle.id, pickupDate: start, returnDate: end })
+    });
+    const q = await r.json();
+    if (!r.ok) {
+      $('farePreview').classList.add('hidden');
+      setStatusNote($('bookingMessage'), q.message || 'Invalid dates', 'is-error');
+      return;
+    }
+    $('pbDaysLabel').textContent = `${q.rentalDays} day${q.rentalDays === 1 ? '' : 's'} × ${money(q.dailyRate)}`;
+    $('pbSubtotal').textContent = money(q.subtotalAmount);
+    $('pbTax').textContent = money(q.taxAmount);
+    $('pbFee').textContent = money(q.platformFee);
+    $('farePreviewAmount').textContent = money(q.totalAmount);
+    $('farePreview').classList.remove('hidden');
+    if (!q.available) {
+      setStatusNote($('bookingMessage'), 'These dates overlap an existing confirmed booking.', 'is-error');
+      $('confirmBookingBtn').disabled = true;
+    } else {
+      setStatusNote($('bookingMessage'), '');
+      $('confirmBookingBtn').disabled = false;
+    }
+  } catch (e) {
     $('farePreview').classList.add('hidden');
-    return;
   }
-  const total = days * Number(selectedVehicle.pricePerDay);
-  $('farePreviewAmount').textContent = `${days} day${days === 1 ? '' : 's'} · ₹${total.toLocaleString('en-IN')}`;
-  $('farePreview').classList.remove('hidden');
 }
 
 $('bookPickup').onchange = () => {
-  if ($('bookPickup').value) {
-    $('bookReturn').min = $('bookPickup').value;
-  }
+  if ($('bookPickup').value) $('bookReturn').min = $('bookPickup').value;
   updateFarePreview();
 };
 $('bookReturn').onchange = updateFarePreview;
 
-function openBooking(id) {
+async function openBooking(id) {
   selectedVehicle = vehicles.find((v) => v.id === id);
   if (!selectedVehicle) return;
   if (!currentUser) {
-    setStatusNote($('authMessage'), 'Please sign in before booking.', 'is-error');
-    document.querySelector('#account').scrollIntoView({ behavior: 'smooth' });
+    window.location.href = './login.html?next=booking';
     return;
   }
   $('bookVehicleId').value = id;
+  $('modalVehicleImg').src = selectedVehicle.imageUrl || FALLBACK_CAR;
+  $('modalVehicleType').textContent = `${selectedVehicle.vehicleType || 'CAR'} · ${selectedVehicle.category}`;
   $('modalTitle').textContent = `${selectedVehicle.brand} ${selectedVehicle.model}`;
-  $('modalSubtitle').textContent = `${selectedVehicle.category} · ₹${Number(selectedVehicle.pricePerDay).toLocaleString('en-IN')} / day`;
+  $('modalSubtitle').textContent = `${selectedVehicle.location || 'Chennai'} · ${money(selectedVehicle.pricePerDay)} / day`;
   $('bookPickup').value = $('pickup').value || '';
   $('bookReturn').value = $('return').value || '';
-  $('bookLocation').value = $('location').value || selectedVehicle.location || 'Chennai';
+  $('bookLocation').value = selectedVehicle.location || 'Chennai';
+  $('bookReturnLocation').value = selectedVehicle.location || 'Chennai';
+  $('bookNotes').value = '';
+  $('confirmBookingBtn').disabled = false;
   setStatusNote($('bookingMessage'), '');
+
+  // Load blocked dates
+  try {
+    const r = await fetch(API + `/bookings/vehicle/${id}/booked-dates`);
+    const ranges = r.ok ? await r.json() : [];
+    if (ranges.length) {
+      $('bookedDatesList').innerHTML = ranges
+        .map((x) => `<span class="meta-chip">${escapeHtml(x.pickupDate)} → ${escapeHtml(x.returnDate)} (${escapeHtml(x.status)})</span>`)
+        .join('');
+      $('bookedDatesBox').classList.remove('hidden');
+    } else {
+      $('bookedDatesBox').classList.add('hidden');
+    }
+  } catch (e) {
+    $('bookedDatesBox').classList.add('hidden');
+  }
+
   updateFarePreview();
   $('modal').classList.remove('hidden');
 }
@@ -260,23 +374,32 @@ document.addEventListener('keydown', (e) => {
 $('bookingForm').onsubmit = async (e) => {
   e.preventDefault();
   if (!currentUser) return;
+  const method = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'CASH';
   const body = {
-    customerId: currentUser.id,
     vehicleId: Number($('bookVehicleId').value),
     pickupDate: $('bookPickup').value,
     returnDate: $('bookReturn').value,
-    pickupLocation: $('bookLocation').value.trim()
+    pickupTime: $('bookPickupTime').value,
+    returnTime: $('bookReturnTime').value,
+    pickupLocation: $('bookLocation').value.trim(),
+    returnLocation: $('bookReturnLocation').value.trim(),
+    customerPhone: $('bookPhone').value.trim(),
+    notes: $('bookNotes').value.trim(),
+    paymentMethod: method
   };
   try {
     const r = await fetch(API + '/bookings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(body)
     });
     const data = await r.json();
     if (!r.ok) throw Error(data.message || 'Booking failed');
     $('modal').classList.add('hidden');
-    $('bookingFeedback').textContent = `Booking #${data.id} created! Total: ₹${Number(data.totalAmount).toLocaleString('en-IN')}`;
+    $('bookingFeedback').textContent =
+      `Booking ${data.bookingReference || '#' + data.id} submitted (${data.status}). ` +
+      `Method: ${data.paymentMethod} (${data.paymentStatus}) · Total: ${money(data.totalAmount)}. Awaiting shop owner approval.`;
     $('bookingFeedback').classList.remove('hidden');
     loadBookings();
     document.querySelector('#myBookings').scrollIntoView({ behavior: 'smooth' });
@@ -285,15 +408,51 @@ $('bookingForm').onsubmit = async (e) => {
   }
 };
 
+window.cancelCustomerBooking = async (id) => {
+  if (!confirm('Cancel this booking request?')) return;
+  try {
+    const r = await fetch(API + `/bookings/${id}/cancel`, { method: 'POST', credentials: 'include' });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(data.message || 'Unable to cancel');
+    $('bookingFeedback').textContent = `Booking #${id} cancelled (${data.paymentStatus || ''}).`;
+    $('bookingFeedback').classList.remove('hidden');
+    loadBookings();
+  } catch (err) {
+    $('bookingFeedback').textContent = err.message;
+    $('bookingFeedback').classList.remove('hidden');
+  }
+};
+
+window.payOnlineBooking = async (id) => {
+  try {
+    const r = await fetch(API + '/payments/razorpay/order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ bookingId: id })
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(data.message || 'Unable to initiate payment');
+    $('bookingFeedback').textContent =
+      `Razorpay Order ${data.orderId} created for ${data.bookingReference}. Configure checkout.js in production to complete capture.`;
+    $('bookingFeedback').classList.remove('hidden');
+  } catch (err) {
+    $('bookingFeedback').textContent = err.message;
+    $('bookingFeedback').classList.remove('hidden');
+  }
+};
+
 async function loadBookings() {
   if (!currentUser) return;
   try {
-    const r = await fetch(API + '/bookings/customer/' + currentUser.id);
+    const r = await fetch(API + '/bookings/customer/' + currentUser.id, {
+      credentials: 'include'
+    });
     if (!r.ok) throw new Error('Unable to load bookings.');
     const rows = await r.json();
     if (!rows.length) {
       $('bookingList').className = 'booking-list glass-card empty-state';
-      $('bookingList').textContent = 'No bookings yet. Choose a vehicle above to reserve your first ride.';
+      $('bookingList').textContent = 'No bookings yet. Choose a car or bike above to reserve your first ride.';
       return;
     }
     $('bookingList').className = 'booking-list';
@@ -303,16 +462,27 @@ async function loadBookings() {
         const vehicleLabel = vehicle
           ? `${escapeHtml(vehicle.brand)} ${escapeHtml(vehicle.model)}`
           : `Vehicle #${Number(b.vehicleId)}`;
-        const statusLower = String(b.status || 'PENDING').toLowerCase();
+        const statusLower = String(b.status || 'PENDING_OWNER_APPROVAL').toLowerCase();
+        const payLower = String(b.paymentStatus || 'UNPAID').toLowerCase();
+        const canCancel = ['PENDING_OWNER_APPROVAL', 'PENDING', 'CONFIRMED'].includes(b.status);
+        const canPay = b.paymentMethod === 'ONLINE' && ['PENDING', 'FAILED'].includes(b.paymentStatus) && !['REJECTED', 'CANCELLED'].includes(b.status);
         return `
         <div class="booking-item">
           <div class="booking-main">
-            <strong>Booking #${Number(b.id)} · ${vehicleLabel}</strong>
-            <div class="booking-meta">${escapeHtml(b.pickupDate)} → ${escapeHtml(b.returnDate)}${b.pickupLocation ? ' · ' + escapeHtml(b.pickupLocation) : ''}</div>
+            <strong>${escapeHtml(b.bookingReference || 'Booking #' + b.id)} · ${vehicleLabel}</strong>
+            <div class="booking-meta">
+              ${escapeHtml(b.pickupDate)} ${escapeHtml(b.pickupTime || '')} → ${escapeHtml(b.returnDate)} ${escapeHtml(b.returnTime || '')}
+              ${b.pickupLocation ? ' · ' + escapeHtml(b.pickupLocation) : ''}
+              · ${escapeHtml(b.paymentMethod || 'CASH')}
+            </div>
+            ${b.rejectionReason ? `<div class="muted">Reason: ${escapeHtml(b.rejectionReason)}</div>` : ''}
           </div>
           <div class="booking-right">
-            <span class="booking-amount">₹${Number(b.totalAmount).toLocaleString('en-IN')}</span>
+            <span class="booking-amount">${money(b.totalAmount)}</span>
             <span class="status-badge ${escapeHtml(statusLower)}">${escapeHtml(b.status)}</span>
+            <span class="status-badge pay-${escapeHtml(payLower)}">${escapeHtml(b.paymentStatus || 'UNPAID')}</span>
+            ${canPay ? `<button class="ghost-btn small" type="button" onclick="payOnlineBooking(${Number(b.id)})">Pay Online</button>` : ''}
+            ${canCancel ? `<button class="ghost-btn small danger-btn" type="button" onclick="cancelCustomerBooking(${Number(b.id)})">Cancel</button>` : ''}
           </div>
         </div>`;
       })
@@ -325,13 +495,28 @@ async function loadBookings() {
 
 $('refreshBookingsBtn').onclick = loadBookings;
 
-// Initial bootstrap
+// Initial bootstrap (verify live backend session if user previously signed in)
 try {
-  const saved = sessionStorage.getItem('svrpUser');
+  const saved = sessionStorage.getItem('svrpUser') || localStorage.getItem('svrpUser');
   if (saved) {
     currentUser = JSON.parse(saved);
     updateUserUI();
-    setStatusNote($('authMessage'), 'Signed in as ' + currentUser.name, 'is-success');
+    fetch(API + '/auth/me', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((me) => {
+        if (me && me.id) {
+          currentUser = me;
+          sessionStorage.setItem('svrpUser', JSON.stringify(me));
+          updateUserUI();
+          loadBookings();
+        } else {
+          currentUser = null;
+          sessionStorage.removeItem('svrpUser');
+          localStorage.removeItem('svrpUser');
+          updateUserUI();
+        }
+      })
+      .catch(() => {});
   } else {
     updateUserUI();
   }
@@ -339,6 +524,5 @@ try {
   updateUserUI();
 }
 
-loadVehicles().then(() => {
-  if (currentUser) loadBookings();
-});
+loadVehicles();
+loadShops();

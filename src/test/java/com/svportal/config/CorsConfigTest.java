@@ -10,7 +10,12 @@ import com.svportal.controller.BookingController;
 import com.svportal.controller.VehicleController;
 import com.svportal.repository.BookingRepository;
 import com.svportal.repository.CustomerRepository;
+import com.svportal.repository.PaymentRepository;
+import com.svportal.repository.RefundRepository;
+import com.svportal.repository.RentalShopRepository;
 import com.svportal.repository.VehicleRepository;
+import com.svportal.service.LoginOtpService;
+import com.svportal.service.RazorpayService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,7 +27,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = {AuthController.class, BookingController.class, VehicleController.class})
-@Import(CorsConfig.class)
+@Import({CorsConfig.class, SecurityConfig.class})
 class CorsConfigTest {
 
     @Autowired
@@ -32,10 +37,25 @@ class CorsConfigTest {
     private CustomerRepository customerRepository;
 
     @MockitoBean
+    private RentalShopRepository rentalShopRepository;
+
+    @MockitoBean
     private BookingRepository bookingRepository;
 
     @MockitoBean
     private VehicleRepository vehicleRepository;
+
+    @MockitoBean
+    private PaymentRepository paymentRepository;
+
+    @MockitoBean
+    private RefundRepository refundRepository;
+
+    @MockitoBean
+    private RazorpayService razorpayService;
+
+    @MockitoBean
+    private LoginOtpService otpService;
 
     @ParameterizedTest
     @ValueSource(strings = {

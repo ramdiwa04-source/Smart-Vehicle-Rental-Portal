@@ -1,7 +1,13 @@
 package com.svportal.repository;
+
 import com.svportal.model.Customer;
 import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
 import java.util.Optional;
-public interface CustomerRepository extends JpaRepository<Customer,Long> {
- Optional<Customer> findByEmail(String email);
+
+public interface CustomerRepository extends JpaRepository<Customer, Long> {
+    Optional<Customer> findByEmail(String email);
+    Optional<Customer> findByEmailIgnoreCase(String email);
+    List<Customer> findByRoleOrderByIdDesc(String role);
+    long countByRole(String role);
 }

@@ -8,11 +8,30 @@ CREATE TABLE IF NOT EXISTS customers (
  password VARCHAR(255) NOT NULL,
  phone VARCHAR(20),
  role VARCHAR(20) NOT NULL DEFAULT 'CUSTOMER',
+ active BOOLEAN NOT NULL DEFAULT TRUE,
  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS rental_shops (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT,
+ owner_id BIGINT NOT NULL,
+ name VARCHAR(140) NOT NULL,
+ city VARCHAR(100) NOT NULL,
+ address VARCHAR(255),
+ phone VARCHAR(25),
+ description VARCHAR(600),
+ license_number VARCHAR(100),
+ document_url VARCHAR(500),
+ status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+ rejection_reason VARCHAR(300),
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_shop_owner FOREIGN KEY(owner_id) REFERENCES customers(id)
 );
 
 CREATE TABLE IF NOT EXISTS vehicles (
  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+ shop_id BIGINT,
+ vehicle_type VARCHAR(20) NOT NULL DEFAULT 'CAR',
  brand VARCHAR(80) NOT NULL,
  model VARCHAR(80) NOT NULL,
  category VARCHAR(40) NOT NULL,
@@ -23,19 +42,86 @@ CREATE TABLE IF NOT EXISTS vehicles (
  image_url VARCHAR(500),
  location VARCHAR(120),
  available BOOLEAN NOT NULL DEFAULT TRUE,
- created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_vehicle_shop FOREIGN KEY(shop_id) REFERENCES rental_shops(id)
 );
 
 CREATE TABLE IF NOT EXISTS bookings (
  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+ booking_reference VARCHAR(40) UNIQUE,
  customer_id BIGINT NOT NULL,
+ shop_id BIGINT,
  vehicle_id BIGINT NOT NULL,
  pickup_date DATE NOT NULL,
  return_date DATE NOT NULL,
+ pickup_time VARCHAR(10) DEFAULT '10:00',
+ return_time VARCHAR(10) DEFAULT '10:00',
  pickup_location VARCHAR(180),
+ return_location VARCHAR(180),
+ customer_phone VARCHAR(25),
+ notes VARCHAR(500),
+ rental_days INT DEFAULT 1,
+ daily_rate DECIMAL(10,2),
+ subtotal_amount DECIMAL(10,2),
+ tax_amount DECIMAL(10,2),
+ platform_fee DECIMAL(10,2),
  total_amount DECIMAL(10,2) NOT NULL,
- status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+ payment_method VARCHAR(20) NOT NULL DEFAULT 'CASH',
+ status VARCHAR(32) NOT NULL DEFAULT 'PENDING_OWNER_APPROVAL',
+ payment_status VARCHAR(24) NOT NULL DEFAULT 'UNPAID',
+ rejection_reason VARCHAR(300),
  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
  CONSTRAINT fk_booking_customer FOREIGN KEY(customer_id) REFERENCES customers(id),
+ CONSTRAINT fk_booking_shop FOREIGN KEY(shop_id) REFERENCES rental_shops(id),
  CONSTRAINT fk_booking_vehicle FOREIGN KEY(vehicle_id) REFERENCES vehicles(id)
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT,
+ booking_id BIGINT NOT NULL,
+ payment_reference VARCHAR(60) UNIQUE,
+ method VARCHAR(20) NOT NULL,
+ status VARCHAR(24) NOT NULL DEFAULT 'PENDING',
+ amount DECIMAL(10,2) NOT NULL,
+ currency VARCHAR(10) NOT NULL DEFAULT 'INR',
+ gateway_order_id VARCHAR(120) UNIQUE,
+ gateway_payment_id VARCHAR(120) UNIQUE,
+ gateway_signature VARCHAR(255),
+ recorded_by VARCHAR(140),
+ paid_at TIMESTAMP NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_payment_booking FOREIGN KEY(booking_id) REFERENCES bookings(id)
+);
+
+CREATE TABLE IF NOT EXISTS refunds (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT,
+ payment_id BIGINT NOT NULL,
+ booking_id BIGINT NOT NULL,
+ amount DECIMAL(10,2) NOT NULL,
+ status VARCHAR(24) NOT NULL DEFAULT 'REFUND_PENDING',
+ gateway_refund_id VARCHAR(120),
+ reason VARCHAR(300),
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ CONSTRAINT fk_refund_payment FOREIGN KEY(payment_id) REFERENCES payments(id),
+ CONSTRAINT fk_refund_booking FOREIGN KEY(booking_id) REFERENCES bookings(id)
+);
+
+CREATE TABLE IF NOT EXISTS login_otps (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT,
+ challenge_id VARCHAR(64) NOT NULL UNIQUE,
+ user_id BIGINT NOT NULL,
+ email VARCHAR(160) NOT NULL,
+ role VARCHAR(30) NOT NULL,
+ otp_hash VARCHAR(120) NOT NULL,
+ expires_at TIMESTAMP NOT NULL,
+ resend_available_at TIMESTAMP NOT NULL,
+ attempts INT NOT NULL DEFAULT 0,
+ max_attempts INT NOT NULL DEFAULT 5,
+ used BOOLEAN NOT NULL DEFAULT FALSE,
+ require_admin BOOLEAN NOT NULL DEFAULT FALSE,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ last_sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ INDEX idx_login_otps_user(user_id)
 );

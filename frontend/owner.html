@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Shop Owner Dashboard | VeloRent Marketplace</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23c92625'/%3E%3Cstop offset='100%25' stop-color='%23A31C1B'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%2306110C' stroke='%23A31C1B' stroke-width='2'/%3E%3Cpath d='M16 7l7 9-7 9-7-9z' fill='url(%23g)'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css?v=22">
+</head>
+<body class="dashboard-body">
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="ambient-orb orb-1"></span>
+    <span class="ambient-orb orb-2"></span>
+    <span class="ambient-orb orb-3"></span>
+  </div>
+
+  <header class="nav">
+    <a class="brand" href="./index.html">
+      <span class="brand-mark" aria-hidden="true">◆</span>
+      VELO<span>PARTNER</span>
+    </a>
+    <div class="nav-actions">
+      <span id="ownerUserBadge" class="user-pill">Shop Owner</span>
+      <a class="ghost-btn small" href="./index.html">Marketplace</a>
+      <button id="ownerLogoutBtn" class="ghost-btn small" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main class="dash-main">
+    <section class="dash-hero">
+      <div>
+        <span class="eyebrow">SHOP OWNER WORKSPACE</span>
+        <h1>Manage your <em>rental shop.</em></h1>
+        <p class="muted">Register your shop for admin verification, publish cars &amp; bikes, handle bookings, and track earnings.</p>
+      </div>
+      <span id="shopStatusBadge" class="status-badge pending">Loading...</span>
+    </section>
+
+    <div id="ownerNotice" class="status-banner hidden" role="status"></div>
+
+    <!-- KPI Cards (8 widgets) -->
+    <section class="kpi-grid kpi-grid-8">
+      <article class="kpi-card glass-card"><span class="eyebrow">TOTAL BOOKINGS</span><strong id="kpiBookings">0</strong></article>
+      <article class="kpi-card glass-card"><span class="eyebrow">PENDING APPROVAL</span><strong id="kpiPending">0</strong></article>
+      <article class="kpi-card glass-card"><span class="eyebrow">CONFIRMED</span><strong id="kpiConfirmed">0</strong></article>
+      <article class="kpi-card glass-card"><span class="eyebrow">ONGOING RENTALS</span><strong id="kpiOngoing">0</strong></article>
+      <article class="kpi-card glass-card"><span class="eyebrow">COMPLETED</span><strong id="kpiCompleted">0</strong></article>
+      <article class="kpi-card glass-card"><span class="eyebrow">REJECTED</span><strong id="kpiRejected">0</strong></article>
+      <article class="kpi-card glass-card"><span class="eyebrow">TOTAL EARNINGS</span><strong id="kpiEarnings">₹0</strong></article>
+      <article class="kpi-card glass-card"><span class="eyebrow">PENDING CASH</span><strong id="kpiPendingCash">₹0</strong></article>
+    </section>
+
+    <!-- Rental Shop Registration / Profile -->
+    <section class="dash-panel glass-surface">
+      <div class="dash-panel-head">
+        <div>
+          <span class="eyebrow">STEP 1 · VERIFICATION</span>
+          <h2>Rental shop details</h2>
+        </div>
+      </div>
+      <p id="rejectionNote" class="status-note is-error hidden"></p>
+      <form id="shopForm" class="dash-form">
+        <div class="form-grid-2">
+          <div>
+            <label for="shopName">SHOP NAME</label>
+            <input id="shopName" required placeholder="Apex Motors Rentals">
+          </div>
+          <div>
+            <label for="shopCity">CITY</label>
+            <input id="shopCity" required placeholder="Chennai">
+          </div>
+          <div>
+            <label for="shopPhone">CONTACT PHONE</label>
+            <input id="shopPhone" placeholder="+91 98765 43210">
+          </div>
+          <div>
+            <label for="shopLicense">LICENSE / GST NUMBER</label>
+            <input id="shopLicense" placeholder="TN-2026-RENT-009">
+          </div>
+        </div>
+        <div>
+          <label for="shopAddress">SHOP ADDRESS</label>
+          <input id="shopAddress" placeholder="Street, area, landmark">
+        </div>
+        <div>
+          <label for="shopDocUrl">VERIFICATION DOCUMENT URL</label>
+          <input id="shopDocUrl" placeholder="https://... (license / RC / business proof)">
+        </div>
+        <div>
+          <label for="shopDescription">DESCRIPTION</label>
+          <textarea id="shopDescription" rows="2" placeholder="Describe your fleet, pickup service, and specialties."></textarea>
+        </div>
+        <button class="primary" type="submit" id="saveShopBtn">Submit shop for approval →</button>
+      </form>
+    </section>
+
+    <!-- Add / Edit Car or Bike -->
+    <section class="dash-panel glass-surface">
+      <div class="dash-panel-head">
+        <div>
+          <span class="eyebrow">STEP 2 · INVENTORY</span>
+          <h2 id="vehicleFormTitle">Add car or bike</h2>
+        </div>
+        <button id="cancelEditBtn" class="ghost-btn small hidden" type="button">Cancel edit</button>
+      </div>
+      <form id="vehicleForm" class="dash-form">
+        <input id="editVehicleId" type="hidden">
+        <div class="form-grid-3">
+          <div>
+            <label for="vType">VEHICLE TYPE</label>
+            <select id="vType">
+              <option value="CAR">Car</option>
+              <option value="BIKE">Bike</option>
+            </select>
+          </div>
+          <div>
+            <label for="vBrand">BRAND</label>
+            <input id="vBrand" required placeholder="Hyundai / Royal Enfield">
+          </div>
+          <div>
+            <label for="vModel">MODEL</label>
+            <input id="vModel" required placeholder="Creta / Classic 350">
+          </div>
+          <div>
+            <label for="vCategory">CATEGORY</label>
+            <input id="vCategory" required placeholder="SUV / Sedan / Cruiser">
+          </div>
+          <div>
+            <label for="vFuel">FUEL TYPE</label>
+            <select id="vFuel">
+              <option>Petrol</option>
+              <option>Diesel</option>
+              <option>Electric</option>
+              <option>Hybrid</option>
+            </select>
+          </div>
+          <div>
+            <label for="vTransmission">TRANSMISSION</label>
+            <select id="vTransmission">
+              <option>Manual</option>
+              <option>Automatic</option>
+            </select>
+          </div>
+          <div>
+            <label for="vSeats">SEATS</label>
+            <input id="vSeats" type="number" min="1" max="15" value="5" required>
+          </div>
+          <div>
+            <label for="vPrice">PRICE PER DAY (₹)</label>
+            <input id="vPrice" type="number" min="1" step="0.01" required placeholder="1500">
+          </div>
+          <div>
+            <label for="vLocation">LOCATION</label>
+            <input id="vLocation" placeholder="Chennai">
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label for="vImage">IMAGE URL</label>
+            <input id="vImage" placeholder="https://images.unsplash.com/...">
+          </div>
+          <div class="checkbox-field">
+            <label class="checkbox-label" for="vAvailable">
+              <input id="vAvailable" type="checkbox" checked>
+              <span>Available for customer booking</span>
+            </label>
+          </div>
+        </div>
+        <button class="primary" type="submit" id="saveVehicleBtn">Save vehicle →</button>
+      </form>
+
+      <div class="dash-table-wrap">
+        <table class="dash-table">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Vehicle</th>
+              <th>Category</th>
+              <th>Price / Day</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="ownerVehiclesBody">
+            <tr><td colspan="6" class="muted">Loading vehicles...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Booking Requests -->
+    <section class="dash-panel glass-surface">
+      <div class="dash-panel-head">
+        <div>
+          <span class="eyebrow">STEP 3 · ORDERS</span>
+          <h2>Shop booking requests</h2>
+        </div>
+        <button id="refreshOwnerBtn" class="ghost-btn small" type="button">Refresh ↻</button>
+      </div>
+      <div class="dash-table-wrap">
+        <table class="dash-table">
+          <thead>
+            <tr>
+              <th>Booking</th>
+              <th>Dates</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Payment</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="ownerBookingsBody">
+            <tr><td colspan="6" class="muted">Loading bookings...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="doom-toggle-dock">
+    <avt-doctordoom id="themeToggle" checked aria-label="Toggle Light and Dark Mode"></avt-doctordoom>
+  </div>
+
+  <script src="./avt-doctordoom.js?v=2"></script>
+  <script src="./csrf.js?v=1"></script>
+  <script src="./owner.js?v=17"></script>
+</body>
+</html>

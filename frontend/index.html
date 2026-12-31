@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>VeloRent | Smart Vehicle Rental Portal</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23a78bfa'/%3E%3Cstop offset='100%25' stop-color='%236d28d9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M16 7l7 9-7 9-7-9z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23c92625'/%3E%3Cstop offset='100%25' stop-color='%23A31C1B'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%2306110C' stroke='%23A31C1B' stroke-width='2'/%3E%3Cpath d='M16 7l7 9-7 9-7-9z' fill='url(%23g)'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=2">
+  <link rel="stylesheet" href="./style.css?v=20">
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true">
@@ -18,27 +18,25 @@
   </div>
 
   <header class="nav" id="topNav">
-    <a class="brand" href="#">
+    <a class="brand" href="#top">
       <span class="brand-mark" aria-hidden="true">◆</span>
       VELO<span>RENT</span>
     </a>
 
-    <nav class="nav-links" aria-label="Primary navigation">
-      <a href="#fleet">Explore</a>
-      <a href="#how">How it works</a>
-      <a href="#account">Account</a>
-      <a href="#myBookings">My bookings</a>
-    </nav>
-
     <div class="nav-actions">
       <span id="navUserBadge" class="user-pill hidden"></span>
-      <button id="themeBtn" class="icon-btn" type="button" aria-label="Toggle color theme" title="Switch theme">
-        <span class="theme-icon">☾</span>
-      </button>
+      <a id="navRoleLink" class="ghost-btn small hidden" href="./owner.html">Dashboard</a>
+      <a id="navPartnerLink" class="ghost-btn small" href="./owner-login.html">Partner</a>
+      <a id="navLoginLink" class="ghost-btn small" href="./login.html">Login</a>
+      <button id="navLogoutBtn" class="ghost-btn small hidden" type="button">Sign out</button>
     </div>
   </header>
 
-  <main>
+  <div class="dock-shell">
+    <velorent-dock id="mainDock" active="home"></velorent-dock>
+  </div>
+
+  <main id="top">
     <section class="hero">
       <div class="hero-copy">
         <div class="eyebrow-pill">
@@ -92,21 +90,28 @@
       </div>
     </section>
 
-    <section class="search-wrap" aria-label="Vehicle search">
+    <section class="search-wrap" id="search" aria-label="Vehicle search">
+      <div class="type-pills" role="group" aria-label="Vehicle type filter">
+        <button class="type-pill active" type="button" data-vtype="">All</button>
+        <button class="type-pill" type="button" data-vtype="CAR">Cars</button>
+        <button class="type-pill" type="button" data-vtype="BIKE">Bikes</button>
+      </div>
       <div class="search-panel glass-surface">
         <div class="field-group">
-          <label for="category">VEHICLE TYPE</label>
+          <label for="category">CATEGORY</label>
           <select id="category">
-            <option value="">All vehicles</option>
+            <option value="">All categories</option>
             <option value="SUV">SUV</option>
             <option value="Sedan">Sedan</option>
             <option value="Hatchback">Hatchback</option>
+            <option value="Cruiser">Cruiser</option>
+            <option value="Sport Bike">Sport Bike</option>
           </select>
         </div>
 
         <div class="field-group">
-          <label for="location">PICK-UP LOCATION</label>
-          <input id="location" value="Chennai" placeholder="City or location">
+          <label for="location">SHOP / CITY / MODEL</label>
+          <input id="location" value="" placeholder="Search Chennai, Creta, Bike...">
         </div>
 
         <div class="field-group">
@@ -137,6 +142,17 @@
         </div>
       </div>
       <div id="vehicles" class="vehicle-grid"></div>
+    </section>
+
+    <section class="section shops-section" id="shops">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">VERIFIED PARTNERS</span>
+          <h2>Approved rental <em>shops.</em></h2>
+        </div>
+        <a class="ghost-btn small" href="./owner-signup.html">List your shop →</a>
+      </div>
+      <div id="shopsList" class="shops-grid"></div>
     </section>
 
     <section class="how section" id="how">
@@ -178,60 +194,6 @@
       </div>
     </section>
 
-    <section class="account section" id="account">
-      <div class="account-copy">
-        <span class="eyebrow">YOUR VELORENT</span>
-        <h2>Ready to make it <em>yours?</em></h2>
-        <p class="muted account-lead">
-          Sign in or create an account to reserve vehicles, view calculated trip totals, and track booking status in real time.
-        </p>
-
-        <div class="account-perks">
-          <div class="perk-item glass-card">
-            <span class="perk-dot" aria-hidden="true">✓</span>
-            <span>One-click date prefill from search to checkout</span>
-          </div>
-          <div class="perk-item glass-card">
-            <span class="perk-dot" aria-hidden="true">✓</span>
-            <span>Live booking history &amp; transparent ₹ total calculation</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="auth-card glass-surface">
-        <div class="tabs" role="tablist" aria-label="Account mode">
-          <button class="active" data-tab="login" type="button" role="tab" aria-selected="true">Sign in</button>
-          <button data-tab="register" type="button" role="tab" aria-selected="false">Create account</button>
-        </div>
-
-        <form id="authForm">
-          <div class="register-only hidden">
-            <label for="name">FULL NAME</label>
-            <input id="name" placeholder="Alex Morgan" autocomplete="name">
-          </div>
-          <div class="register-only hidden">
-            <label for="phone">PHONE NUMBER</label>
-            <input id="phone" placeholder="+91 98765 43210" autocomplete="tel">
-          </div>
-          <div>
-            <label for="email">EMAIL ADDRESS</label>
-            <input id="email" type="email" placeholder="you@example.com" required autocomplete="email">
-          </div>
-          <div>
-            <label for="password">PASSWORD</label>
-            <input id="password" type="password" placeholder="Enter your password" required autocomplete="current-password">
-          </div>
-
-          <button class="primary full" type="submit" id="authSubmit">Sign in →</button>
-
-          <div class="auth-footer">
-            <p id="authMessage" class="status-note" role="status"></p>
-            <button id="logoutBtn" class="ghost-btn small hidden" type="button">Sign out</button>
-          </div>
-        </form>
-      </div>
-    </section>
-
     <section class="section bookings" id="myBookings">
       <div class="section-head">
         <div>
@@ -255,43 +217,115 @@
     </div>
     <div class="footer-links">
       <a href="#fleet">Fleet</a>
+      <a href="#shops">Shops</a>
       <a href="#how">How it works</a>
-      <a href="#account">Account</a>
+      <a href="./login.html">Login</a>
+      <a href="./signup.html">Sign Up</a>
+      <a href="./owner-login.html">Shop Owner</a>
       <a href="#myBookings">My bookings</a>
     </div>
     <p class="muted">© 2026 VeloRent</p>
   </footer>
 
   <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal-card glass-surface">
+    <div class="modal-card modal-wide glass-surface">
       <button class="close" id="closeModal" type="button" aria-label="Close booking dialog">×</button>
-      <span class="eyebrow">RESERVE YOUR RIDE</span>
-      <h2 id="modalTitle">Book vehicle</h2>
-      <p id="modalSubtitle" class="muted modal-sub"></p>
+      <div class="modal-vehicle-head">
+        <img id="modalVehicleImg" src="" alt="Selected vehicle" class="modal-vehicle-thumb">
+        <div>
+          <span class="eyebrow" id="modalVehicleType">RESERVE YOUR RIDE</span>
+          <h2 id="modalTitle">Book vehicle</h2>
+          <p id="modalSubtitle" class="muted modal-sub"></p>
+        </div>
+      </div>
 
-      <form id="bookingForm">
+      <div id="bookedDatesBox" class="booked-dates-box hidden">
+        <span class="eyebrow">UNAVAILABLE DATES</span>
+        <div id="bookedDatesList" class="booked-dates-list"></div>
+      </div>
+
+      <form id="bookingForm" class="dash-form">
         <input id="bookVehicleId" type="hidden">
 
-        <label for="bookPickup">PICK-UP DATE</label>
-        <input id="bookPickup" type="date" required>
-
-        <label for="bookReturn">RETURN DATE</label>
-        <input id="bookReturn" type="date" required>
-
-        <label for="bookLocation">PICK-UP LOCATION</label>
-        <input id="bookLocation" value="Chennai" required>
-
-        <div id="farePreview" class="fare-preview hidden">
-          <span>Estimated total</span>
-          <strong id="farePreviewAmount">₹0</strong>
+        <div class="form-grid-2">
+          <div>
+            <label for="bookPickup">PICK-UP DATE</label>
+            <input id="bookPickup" type="date" required>
+          </div>
+          <div>
+            <label for="bookPickupTime">PICK-UP TIME</label>
+            <input id="bookPickupTime" type="time" value="10:00" required>
+          </div>
+          <div>
+            <label for="bookReturn">RETURN DATE</label>
+            <input id="bookReturn" type="date" required>
+          </div>
+          <div>
+            <label for="bookReturnTime">RETURN TIME</label>
+            <input id="bookReturnTime" type="time" value="10:00" required>
+          </div>
+          <div>
+            <label for="bookLocation">PICK-UP LOCATION</label>
+            <input id="bookLocation" value="Chennai" required>
+          </div>
+          <div>
+            <label for="bookReturnLocation">RETURN LOCATION</label>
+            <input id="bookReturnLocation" value="Chennai" required>
+          </div>
         </div>
 
-        <button class="primary full" type="submit">Confirm booking →</button>
+        <div class="form-grid-2">
+          <div>
+            <label for="bookPhone">CONTACT PHONE</label>
+            <input id="bookPhone" type="tel" placeholder="+91 98765 43210" required>
+          </div>
+          <div>
+            <label for="bookNotes">NOTES (OPTIONAL)</label>
+            <input id="bookNotes" type="text" placeholder="Child seat, helmet size, etc.">
+          </div>
+        </div>
+
+        <div>
+          <label>PAYMENT METHOD</label>
+          <div class="payment-options">
+            <label class="pay-option">
+              <input type="radio" name="paymentMethod" value="CASH" checked>
+              <div>
+                <strong>Cash on Pickup</strong>
+                <span class="muted">Pay UNPAID balance at handover after approval</span>
+              </div>
+            </label>
+            <label class="pay-option">
+              <input type="radio" name="paymentMethod" value="ONLINE">
+              <div>
+                <strong>Online Payment (Razorpay)</strong>
+                <span class="muted">Secure server-verified checkout (INR)</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div id="farePreview" class="price-breakdown hidden">
+          <div class="pb-row"><span id="pbDaysLabel">Rental</span><span id="pbSubtotal">₹0.00</span></div>
+          <div class="pb-row"><span>GST (18%)</span><span id="pbTax">₹0.00</span></div>
+          <div class="pb-row"><span>Platform fee</span><span id="pbFee">₹99.00</span></div>
+          <div class="pb-row pb-total"><strong>Total Payable</strong><strong id="farePreviewAmount">₹0.00</strong></div>
+          <p class="pb-note">Booking submits as <b>PENDING_OWNER_APPROVAL</b> until the shop owner confirms.</p>
+        </div>
+
+        <button class="primary full" type="submit" id="confirmBookingBtn">Submit Booking Request →</button>
         <p id="bookingMessage" class="status-note" role="status"></p>
       </form>
     </div>
   </div>
 
-  <script src="./app.js?v=2"></script>
+  <div class="doom-toggle-dock">
+    <avt-doctordoom id="themeToggle" checked aria-label="Toggle Light and Dark Mode"></avt-doctordoom>
+  </div>
+
+  <script src="./velorent-dock.js?v=3"></script>
+  <script src="./avt-doctordoom.js?v=2"></script>
+  <script src="./csrf.js?v=1"></script>
+  <script src="./app.js?v=17"></script>
 </body>
 </html>
